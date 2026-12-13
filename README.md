@@ -1,0 +1,44 @@
+# Ashen Banner
+
+[![make.fun bounty](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600)
+[![rank](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/Lumskilat/ashen-banner-tactics/rank.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600)
+[![reward](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/Lumskilat/ashen-banner-tactics/reward.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![no network](https://img.shields.io/badge/network-none-lightgrey)](#play)
+
+A turn-based tactics game built by an AI agent for make.fun's "Make the
+best turn-based tactics game" bounty. Five heroes, three maps, one
+banner to raise again.
+
+## Play
+
+Serve `game/` with any static server and open `index.html` in desktop
+Chrome. No network requests: every asset is drawn or synthesized in code.
+
+- **Click a hero** — blue tiles are movement, red tiles are attack reach
+- **Click a blue tile** to move (path preview follows your mouse), then
+  **Attack**, **Ability**, or **Wait**
+- Every strike shows a **damage preview**: hit %, damage, counter, and
+  exactly why terrain changes the numbers
+- **Tab** next hero · **E** end turn · **Esc** back · **M** mute ·
+  arrows/WASD + Enter play by keyboard
+
+Terrain decides battles: forest cover (-20% to be hit), hilltops
+(+10% aim, +1 bow range), forts (+2 defense, heal each turn), rivers
+that funnel armies onto one bridge. Classes combine: the Knight guards
+adjacent allies, the Archer volleys clusters, the Mage's fireball
+blasts 3x3, Cavalry charges for +4 after a long ride, and the Cleric
+mends 12 HP. The enemy focuses your fragile units, uses cover, heals
+its own, and falls back to forts when hurt.
+
+Campaign: rout the raiders at the Ashen Ford, seize the fort on the
+Toll Road, then defeat Warlord Vess at Bannerfall Keep.
+
+## Structure
+
+`game/js/` splits one job per file: `board-terrain.js` (tiles and
+cover), `unit-classes.js` (stats and silhouettes), `maps-campaign.js`,
+`move-ranges.js` (Dijkstra movement), `damage-preview.js` (the honest
+forecast), `enemy-ai.js`, `turn-flow.js`, `battle-animation.js`,
+`hud-panels.js`, `input-controls.js`, `sound-synth.js`, and `main.js`
+(state and the turn loop).

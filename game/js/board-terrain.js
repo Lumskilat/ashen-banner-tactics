@@ -1,0 +1,121 @@
+// Terrain: what each tile does, and how it is drawn.
+export const TERRAIN = {
+  ".": { name: "Plains", moveCost: 1, defense: 0, avoid: 0, passable: true,
+         note: "Open ground. No cover." },
+  "F": { name: "Forest", moveCost: 2, defense: 1, avoid: 20, passable: true,
+         note: "+1 defense, attackers -20% hit (cover)." },
+  "H": { name: "Hill", moveCost: 2, defense: 1, avoid: 10, passable: true,
+         note: "+1 defense, +10% hit and +1 range for bows from here." },
+  "~": { name: "River", moveCost: 99, defense: 0, avoid: 0, passable: false,
+         note: "Too deep to cross. Use a bridge." },
+  "=": { name: "Bridge", moveCost: 1, defense: 0, avoid: 0, passable: true,
+         note: "A narrow crossing. Hold it or lose it." },
+  "#": { name: "Fort", moveCost: 1, defense: 2, avoid: 15, passable: true,
+         note: "+2 defense, -15% to be hit, heals 6 HP each turn." },
+  "M": { name: "Crags", moveCost: 99, defense: 0, avoid: 0, passable: false,
+         note: "Broken rock. Impassable." },
+  "R": { name: "Road", moveCost: 1, defense: 0, avoid: 0, passable: true,
+         note: "Fast, open, exposed." },
+};
+
+export function terrainAt(map, x, y) {
+  if (y < 0 || y >= map.rows.length || x < 0 || x >= map.rows[0].length) return null;
+  return TERRAIN[map.rows[y][x]];
+}
+
+const TILE_COLORS = {
+  ".": ["#7d9b57", "#74914f"], "F": ["#4d7038", "#456634"],
+  "H": ["#a08b5a", "#978254"], "~": ["#3d6e8f", "#386482"],
+  "=": ["#8a6a44", "#7d603c"], "#": ["#8d8578", "#7f776b"],
+  "M": ["#6e6257", "#63584e"], "R": ["#b3a06f", "#a89464"],
+};
+
+export function drawTile(ctx, ch, px, py, size, x, y, time) {
+  const [a, b] = TILE_COLORS[ch];
+  ctx.fillStyle = (x + y) % 2 ? a : b;
+  ctx.fillRect(px, py, size, size);
+  ctx.save();
+  ctx.translate(px, py);
+  const u = size / 72;
+  if (ch === "F") { // three pines
+    for (const [tx, ty, s] of [[18, 46, 1], [38, 34, 1.25], [54, 50, 0.9]]) {
+      ctx.fillStyle = "#5a4230";
+      ctx.fillRect((tx - 2) * u, ty * u, 4 * u, 10 * u);
+      ctx.fillStyle = "#2e5230";
+      ctx.beginPath();
+      ctx.moveTo(tx * u, (ty - 30 * s) * u);
+      ctx.lineTo((tx - 13 * s) * u, ty * u);
+      ctx.lineTo((tx + 13 * s) * u, ty * u);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#38663c";
+      ctx.beginPath();
+      ctx.moveTo(tx * u, (ty - 38 * s) * u);
+      ctx.lineTo((tx - 9 * s) * u, (ty - 14 * s) * u);
+      ctx.lineTo((tx + 9 * s) * u, (ty - 14 * s) * u);
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (ch === "H") {
+    ctx.fillStyle = "#7d6c46";
+    ctx.beginPath();
+    ctx.moveTo(6 * u, 58 * u); ctx.lineTo(36 * u, 16 * u); ctx.lineTo(66 * u, 58 * u);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#c9b98a";
+    ctx.beginPath();
+    ctx.moveTo(27 * u, 30 * u); ctx.lineTo(36 * u, 16 * u); ctx.lineTo(45 * u, 30 * u);
+    ctx.lineTo(39 * u, 26 * u); ctx.lineTo(33 * u, 31 * u);
+    ctx.closePath(); ctx.fill();
+  } else if (ch === "~") {
+    ctx.strokeStyle = "rgba(190,225,245,.55)"; ctx.lineWidth = 2.4 * u;
+    for (let i = 0; i < 3; i++) {
+      const wy = (16 + i * 20) * u, off = Math.sin(time / 700 + x + i) * 4 * u;
+      ctx.beginPath();
+      ctx.moveTo((8 + off) * u, wy);
+      ctx.quadraticCurveTo(24 * u, wy - 5 * u, 40 * u, wy);
+      ctx.quadraticCurveTo(54 * u, wy + 5 * u, (66 + off) * u, wy);
+      ctx.stroke();
+    }
+  } else if (ch === "=") {
+    ctx.fillStyle = "#6e5233";
+    for (let i = 0; i < 5; i++) ctx.fillRect(2 * u, (6 + i * 14) * u, 68 * u, 9 * u);
+    ctx.fillStyle = "#543d24";
+    ctx.fillRect(6 * u, 0, 6 * u, 72 * u); ctx.fillRect(60 * u, 0, 6 * u, 72 * u);
+  } else if (ch === "#") {
+    ctx.fillStyle = "#9a9284";
+    ctx.fillRect(10 * u, 22 * u, 52 * u, 42 * u);
+    ctx.fillStyle = "#7f776b";
+    for (let i = 0; i < 4; i++) ctx.fillRect((10 + i * 14) * u, 12 * u, 9 * u, 14 * u);
+    ctx.fillStyle = "#4a4238";
+    ctx.fillRect(30 * u, 42 * u, 12 * u, 22 * u);
+    ctx.fillStyle = "#c33b2e"; // banner
+    ctx.beginPath();
+    ctx.moveTo(36 * u, 2 * u); ctx.lineTo(54 * u, 7 * u); ctx.lineTo(36 * u, 13 * u);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#3a332a"; ctx.lineWidth = 2 * u;
+    ctx.beginPath(); ctx.moveTo(36 * u, 2 * u); ctx.lineTo(36 * u, 24 * u); ctx.stroke();
+  } else if (ch === "M") {
+    ctx.fillStyle = "#574d43";
+    ctx.beginPath();
+    ctx.moveTo(2 * u, 64 * u); ctx.lineTo(24 * u, 14 * u); ctx.lineTo(42 * u, 44 * u);
+    ctx.lineTo(54 * u, 22 * u); ctx.lineTo(70 * u, 64 * u);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#d8d2c4";
+    ctx.beginPath();
+    ctx.moveTo(18 * u, 26 * u); ctx.lineTo(24 * u, 14 * u); ctx.lineTo(30 * u, 26 * u);
+    ctx.closePath(); ctx.fill();
+  } else if (ch === "R") {
+    ctx.fillStyle = "rgba(90,74,48,.5)";
+    for (const [rx, ry] of [[14, 18], [44, 30], [24, 52], [56, 58]])
+      ctx.fillRect(rx * u, ry * u, 7 * u, 4 * u);
+  } else { // plains grass tufts
+    ctx.strokeStyle = "rgba(46,74,34,.6)"; ctx.lineWidth = 2 * u;
+    for (const [gx, gy] of [[16, 52], [50, 24], [34, 62]]) {
+      ctx.beginPath();
+      ctx.moveTo(gx * u, gy * u); ctx.lineTo((gx - 4) * u, (gy - 9) * u);
+      ctx.moveTo(gx * u, gy * u); ctx.lineTo((gx + 4) * u, (gy - 10) * u);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  ctx.strokeStyle = "rgba(30,24,16,.35)"; ctx.lineWidth = 1;
+  ctx.strokeRect(px + .5, py + .5, size - 1, size - 1);
+}
