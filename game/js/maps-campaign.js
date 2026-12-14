@@ -1,4 +1,4 @@
-// The three campaign maps: terrain rows, deployments, objectives.
+// The four campaign maps: terrain rows, deployments, objectives.
 export const MAPS = [
   {
     title: "Map 1 — The Ashen Ford",
@@ -17,7 +17,7 @@ export const MAPS = [
     ],
     players: [
       ["knight", "Bram", 2, 3], ["archer", "Wren", 1, 2], ["mage", "Odile", 1, 5],
-      ["cavalry", "Tomas", 0, 4], ["cleric", "Sister May", 0, 3],
+      ["cavalry", "Tomas", 0, 4], ["cleric", "Sister May", 0, 3], ["spearman", "Pell", 2, 4],
     ],
     enemies: [
       ["knight", "Raider Brute", 8, 3], ["archer", "Raider Bow", 9, 2],
@@ -42,7 +42,7 @@ export const MAPS = [
     ],
     players: [
       ["knight", "Bram", 1, 6], ["archer", "Wren", 0, 5], ["mage", "Odile", 1, 7],
-      ["cavalry", "Tomas", 2, 7], ["cleric", "Sister May", 0, 7],
+      ["cavalry", "Tomas", 2, 7], ["cleric", "Sister May", 0, 7], ["spearman", "Pell", 1, 5],
     ],
     enemies: [
       ["knight", "Toll Captain", 9, 3], ["archer", "Pine Sniper", 8, 2],
@@ -52,9 +52,9 @@ export const MAPS = [
   },
   {
     title: "Map 3 — Bannerfall Keep",
-    objective: "Defeat Warlord Vess and raise the banner",
+    objective: "Defeat Captain Rook, who holds the keep", bossName: "Rook",
     kind: "boss",
-    intro: "Vess holds the keep above the crags. The fort heals him — cut him off from it.",
+    intro: "Rook holds the keep above the crags. The fort heals him — shove him off it, or cut him off.",
     rows: [
       "..M....M...",
       ".FF..H...F.",
@@ -67,13 +67,42 @@ export const MAPS = [
     ],
     players: [
       ["knight", "Bram", 4, 7], ["archer", "Wren", 3, 6], ["mage", "Odile", 6, 7],
-      ["cavalry", "Tomas", 2, 7], ["cleric", "Sister May", 5, 7],
+      ["cavalry", "Tomas", 2, 7], ["cleric", "Sister May", 5, 7], ["spearman", "Pell", 7, 7],
     ],
     enemies: [
-      ["knight", "Warlord Vess", 7, 2], ["archer", "Keep Bowman", 8, 1],
+      ["knight", "Captain Rook", 7, 2], ["archer", "Keep Bowman", 8, 1],
       ["mage", "Ember Witch", 9, 3], ["cavalry", "Keep Lancer", 6, 3],
-      ["cleric", "Cult Acolyte", 8, 2], ["knight", "Keep Guard", 6, 1],
+      ["cleric", "Cult Acolyte", 8, 2], ["spearman", "Keep Spear", 6, 1],
     ],
     bossScale: 1.45,
+  },
+  {
+    title: "Map 4 — The Cinder Gate",
+    objective: "Defeat Warlord Vess at the Cinder Gate",
+    kind: "boss", bossName: "Vess",
+    intro: "Vess waits beyond the ember vents — they burn anyone who ends a phase on them. His riders arrive on turn 3. Set overwatch, shove his guard into the vents, and finish it.",
+    rows: [
+      "..F..E..F..",
+      ".H...~~..H.",
+      "....E==.E..",
+      ".F....#..F.",
+      "..R..E.....",
+      ".R.R....H..",
+      "..F..~~.F..",
+      "....E......",
+    ],
+    players: [
+      ["knight", "Bram", 2, 6], ["archer", "Wren", 1, 5], ["mage", "Odile", 1, 7],
+      ["cavalry", "Tomas", 0, 6], ["cleric", "Sister May", 0, 7], ["spearman", "Pell", 3, 6],
+    ],
+    enemies: [
+      ["knight", "Warlord Vess", 7, 3], ["spearman", "Gate Spear", 6, 3],
+      ["archer", "Gate Bowman", 8, 2], ["mage", "Ember Witch", 9, 4],
+      ["cleric", "Cult Acolyte", 8, 3], ["cavalry", "Gate Lancer", 9, 5],
+    ],
+    bossScale: 1.6,
+    reinforcements: { turn: 3, units: [
+      ["cavalry", "Vess Rider", 10, 1], ["archer", "Vess Bow", 10, 6],
+    ] },
   },
 ];

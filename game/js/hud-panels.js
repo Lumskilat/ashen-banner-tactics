@@ -69,12 +69,12 @@ export function drawSidePanel(ctx, state) {
   const enemies = state.units.filter(u => !u.dead && u.side === "enemy").length;
   const heroes = state.units.filter(u => !u.dead && u.side === "player").length;
   const ready = state.units.filter(u => !u.dead && u.side === "player" && !u.acted).length;
-  text(ctx, `Heroes ${heroes} (${ready} ready)  ·  Enemies ${enemies}  ·  Map ${state.mapIndex + 1}/3`,
+  text(ctx, `Heroes ${heroes} (${ready} ready)  ·  Enemies ${enemies}  ·  Map ${state.mapIndex + 1}/4`,
     px + 22, y + 8, 17, "#cbbc9c");
   // campaign progress dots
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     ctx.fillStyle = i < state.mapIndex ? "#69b455" : i === state.mapIndex ? "#f0c75e" : "#4a3826";
-    ctx.beginPath(); ctx.arc(px + pw - 66 + i * 22, y + 2, 7, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + pw - 88 + i * 22, y + 2, 7, 0, 7); ctx.fill();
   }
   y += 30;
   ctx.strokeStyle = "#4a3826"; ctx.beginPath();
@@ -156,18 +156,18 @@ export function drawSidePanel(ctx, state) {
       ctx.beginPath(); ctx.roundRect(px + 18, ty, pw - 36, 22, 6); ctx.fill();
       text(ctx, `${c.icon} ${u.name}`, px + 28, ty + 16, 15,
         done ? "#8a7c64" : u.side === "player" ? "#bcd6f2" : "#f2c4bc", "left", true);
-      text(ctx, u.dead ? "fallen ☠" : done ? "done ✓" : u.side === "player" ? "ready ●" : "waiting",
-        px + pw - 120, ty + 16, 13.5, done ? "#8a7c64" : "#f0c75e");
+      text(ctx, u.dead ? "fallen ☠" : u.overwatch ? "◎ overwatch" : done ? "done ✓" : u.side === "player" ? "ready ●" : "waiting",
+        px + pw - 158, ty + 16, 13.5, done ? "#8a7c64" : "#f0c75e");
       text(ctx, `HP ${Math.max(0, u.hp)}`, px + pw - 28, ty + 16, 13.5, "#e8dcc4", "right", true);
       ty += 25;
     };
     for (const u of state.units.filter(u => u.side === "player")) row(u);
     ty += 2;
-    for (const u of state.units.filter(u => u.side === "enemy" && !u.dead).slice(0, 3)) row(u);
-    const more = state.units.filter(u => u.side === "enemy" && !u.dead).length - 3;
+    for (const u of state.units.filter(u => u.side === "enemy" && !u.dead).slice(0, 2)) row(u);
+    const more = state.units.filter(u => u.side === "enemy" && !u.dead).length - 2;
     if (more > 0) text(ctx, `…and ${more} more enemies waiting`, px + 28, ty + 15, 13.5, "#a8977a");
     // terrain legend at the foot of the panel
-    text(ctx, "🌲 Forest −20% · ⛰ Hill +aim · 🏰 Fort heals · ⚔ Flank +10%/+2",
+    text(ctx, "🌲 Forest −20% · ⛰ Hill +aim · 🏰 Fort heals · 🔥 Vent burns 4",
       px + 22, py + ph - 42, 14.5, "#a8c69a");
   }
   text(ctx, "Blue move · red attack · Tab next · E end · D danger · M mute",

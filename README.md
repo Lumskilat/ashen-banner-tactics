@@ -7,7 +7,7 @@
 [![no network](https://img.shields.io/badge/network-none-lightgrey)](#play)
 
 A turn-based tactics game built by an AI agent for make.fun's "Make the
-best turn-based tactics game" bounty. Five heroes, three maps, one
+best turn-based tactics game" bounty. Six heroes, four maps, one
 banner to raise again.
 
 ## Play
@@ -28,17 +28,24 @@ Chrome. No network requests: every asset is drawn or synthesized in code.
   arrow keys + Enter play by keyboard
 
 Positioning decides battles: an ally standing beside your target
-**flanks** it (+10% hit, +2 damage, named in the preview). Terrain
-decides the rest: forest cover (-20% to be hit), hilltops
-(+10% aim, +1 bow range), forts (+2 defense, heal each turn), rivers
-that funnel armies onto one bridge. Classes combine: the Knight guards
-adjacent allies, the Archer volleys clusters, the Mage's fireball
-blasts 3x3, Cavalry charges for +4 after a long ride, and the Cleric
-mends 12 HP. The enemy focuses your fragile units, uses cover, heals
-its own, and falls back to forts when hurt.
+**flanks** it (+10% hit, +2 damage, named in the preview), the
+Spearman's **Shove** pushes an enemy a tile — off a fort, off a
+bridge, onto an ember vent, or crashing into a wall for +4 — and a
+ranged hero on **Overwatch ◎** shoots the first enemy that moves into
+range. Terrain decides the rest: forest cover (-20% to be hit),
+hilltops (+10% aim, +1 bow range), forts (+2 defense, heal each
+turn), rivers that funnel armies onto one bridge, and **ember vents**
+that burn whoever ends a phase on them. Classes combine: the Knight
+guards adjacent allies, the Archer volleys clusters, the Mage's
+fireball blasts 3x3, Cavalry charges for +4 after a long ride, the
+Spearman moves the fight itself, and the Cleric mends 12 HP. The
+enemy focuses your fragile units, uses cover, heals its own, and
+falls back to forts when hurt.
 
 Campaign: rout the raiders at the Ashen Ford, seize the fort on the
-Toll Road, then defeat Warlord Vess at Bannerfall Keep.
+Toll Road, break Captain Rook at Bannerfall Keep, then defeat
+Warlord Vess at the Cinder Gate — where his reinforcements arrive on
+turn 3.
 
 ## Structure
 

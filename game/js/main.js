@@ -5,7 +5,7 @@ import { MAPS } from "./maps-campaign.js";
 import { moveRange, pathTo, attackTiles, inRange, unitAt, key, dist } from "./move-ranges.js";
 import { forecast, missReason } from "./damage-preview.js";
 import { planEnemyAction } from "./enemy-ai.js";
-import { startPhase, fortHealing, checkEnd } from "./turn-flow.js";
+import { startPhase, fortHealing, ventDamage, checkEnd } from "./turn-flow.js";
 import { Effects } from "./battle-animation.js";
 import { LAYOUT, tileCenter, drawTopBar, drawSidePanel, drawBanner, drawOverlay,
          endTurnButton, menuButtons } from "./hud-panels.js";
@@ -39,9 +39,9 @@ function loadMap(index, keepStats = true) {
     ...state.map.players.map(([cls, name, x, y]) => makeUnit(cls, "player", name, x, y)),
     ...state.map.enemies.map(([cls, name, x, y]) =>
       makeUnit(cls, "enemy", name, x, y,
-        state.map.bossScale && name.includes("Vess") ? state.map.bossScale : 1)),
+        state.map.bossScale && state.map.bossName && name.includes(state.map.bossName) ? state.map.bossScale : 1)),
   ];
-  state.turn = 1; state.phase = "player"; state.mode = "idle";
+  state.turn = 1; state.phase = "player"; state.mode = "idle"; state._reinforced = false;
   state.selected = null; state.range = null; state.preview = null;
   state.log = [state.map.intro];
   state.focusUnit = state.units[0];
@@ -53,12 +53,13 @@ function showTitle() {
   state.overlay = {
     title: "⚑ Ashen Banner",
     lines: [
-      "Five heroes. Three maps. One banner to raise again.",
+      "Six heroes. Four maps. One banner to raise again.",
       "Move on blue, strike in red, and always read the damage preview —",
       "forest cover, hilltops and fort walls decide who walks home.",
     ],
     stats: ["Knight guards · Archer volleys · Mage burns",
-            "Cavalry charges · Cleric mends"],
+            "Cavalry charges · Spearman shoves · Cleric mends",
+            "Overwatch ◎ shoots movers · flank +10%/+2 · ember vents burn"],
     prompt: "Click or press Enter to begin Map 1",
     next: () => { state.overlay = null; state.mode = "idle";
       showBanner("Player Phase", state.map.objective, "#9fd08a"); sfx.turn(); },
@@ -74,7 +75,7 @@ function endOverlay(result) {
       title: last ? "⚑ The Banner Rises!" : "Victory!",
       color: "#9fd08a",
       lines: [last
-        ? "Warlord Vess has fallen and the Ashen Banner flies over the keep once more. The ford, the pines and the road are free."
+        ? "Warlord Vess has fallen and the Ashen Banner flies over the Cinder Gate once more. The ford, the pines, the keep and the gate are free."
         : `${state.map.title} is won. The company marches on, wounds bound and banner high.`],
       stats: [`Turns taken: ${state.turn}`, `Enemies defeated: ${state.stats.kills}`,
               `Heroes lost: ${state.stats.lost}`,
@@ -125,7 +126,8 @@ function deselect() {
 }
 function openMenu(unit) {
   const c = CLASSES[unit.cls];
-  state.menuLabels = ["⚔ Attack", `${c.icon} ${c.ability}`, "⏸ Wait"];
+  state.menuLabels = ["⚔ Attack", `${c.icon} ${c.ability}`,
+    ...(unit.cls === "archer" || unit.cls === "mage" ? ["◎ Overwatch"] : []), "⏸ Wait"];
   state.mode = "menu";
   state.range = null; state.attackSet = new Set();
 }
@@ -134,6 +136,8 @@ function targetsFor(unit, action) {
     return state.units.filter(u => !u.dead && u.side === "player" &&
       dist(unit, u) <= 2 && u.hp < u.maxHp);
   if (action === "ability" && unit.cls === "knight") return [unit];
+  if (action === "ability" && unit.cls === "spearman")
+    return state.units.filter(u => !u.dead && u.side !== unit.side && dist(unit, u) === 1);
   return state.units.filter(u => !u.dead && u.side !== unit.side &&
     inRange(state.map, unit, u));
 }
@@ -277,6 +281,48 @@ async function doAbility(unit, target) {
       } else fx.text(vc.x, vc.y - 46, missReason(state.map, v), "#bcd6f2");
     }
     await sleep(320);
+  } else if (unit.cls === "spearman") {
+    // Shove: strike, then push the target one tile away from Pell.
+    // Into a wall, river or another unit it crashes for +4 instead;
+    // onto an ember vent or off a fort, positioning does the rest.
+    const f = forecast(state.map, state.units, unit, target);
+    sfx.swing();
+    state.anim = { unit, x: uC.x + (tC.x - uC.x) * 0.35, y: uC.y + (tC.y - uC.y) * 0.35 };
+    await sleep(170); state.anim = null;
+    if (Math.random() * 100 < f.hit) {
+      const dx = Math.sign(target.x - unit.x), dy = Math.sign(target.y - unit.y);
+      const nx = target.x + dx, ny = target.y + dy;
+      const dest = terrainAt(state.map, nx, ny);
+      const blocked = !dest || !dest.passable || unitAt(state.units, nx, ny);
+      const dmg = f.dmg + (blocked ? 4 : 0);
+      target.hp -= dmg; target.flash = 1;
+      fx.burst(tC.x, tC.y, "#e8dcc4", 14);
+      fx.text(tC.x, tC.y - 52, blocked ? `CRASH -${dmg}` : `Shoved! -${dmg}`,
+        "#ffd76a", true);
+      logLine(blocked
+        ? `${unit.name} shoves ${target.name} into the ${dest ? dest.name.toLowerCase() : "edge"} for ${dmg}.`
+        : `${unit.name} shoves ${target.name} back for ${dmg}.`);
+      sfx.hit();
+      if (target.hp <= 0) await killUnit(target, unit);
+      else if (!blocked) {
+        const from = tileCenter(target.x, target.y), to = tileCenter(nx, ny);
+        const start = performance.now();
+        while (performance.now() - start < 220) {
+          const t = (performance.now() - start) / 220;
+          state.anim = { unit: target, x: from.x + (to.x - from.x) * t,
+                         y: from.y + (to.y - from.y) * t };
+          await sleep(16);
+        }
+        state.anim = null; target.x = nx; target.y = ny;
+        if (state.map.rows[ny][nx] === "E")
+          fx.text(to.x, to.y - 52, "Onto the vent!", "#ffb26a", true);
+      }
+    } else {
+      fx.text(tC.x, tC.y - 46, missReason(state.map, target), "#bcd6f2");
+      sfx.miss();
+      logLine(`${unit.name}'s shove misses ${target.name}.`);
+    }
+    await sleep(420);
   } else if (unit.cls === "cavalry") {
     await resolveAttack(unit, target, { charge: unit.movedTiles >= 3 });
     return; // resolveAttack finishes the turn bookkeeping
@@ -306,6 +352,31 @@ function afterPlayerAction() {
   else if (ready.length) state.focusUnit = ready[0];
 }
 
+// Overwatch: a ranged hero who waited shoots the first enemy that
+// ends its move in range, once, before that enemy can act.
+async function overwatchShots(mover) {
+  for (const w of state.units.filter(u => !u.dead && u.side === "player" && u.overwatch)) {
+    if (mover.dead) return;
+    if (!inRange(state.map, w, mover)) continue;
+    w.overwatch = false;
+    const c = tileCenter(w.x, w.y);
+    fx.text(c.x, c.y - 54, "◎ Overwatch!", "#f0c75e", true);
+    logLine(`${w.name} fires from overwatch at ${mover.name}!`);
+    await sleep(320);
+    await strike(w, mover);
+    if (maybeEnd()) return;
+  }
+}
+async function applyVents(side) {
+  for (const b of ventDamage(state.map, state.units, side)) {
+    const c = tileCenter(b.unit.x, b.unit.y);
+    fx.text(c.x, c.y - 46, `Vent -${b.amount}`, "#ffb26a", true);
+    fx.burst(c.x, c.y, "#f2762e", 16);
+    logLine(`The ember vent burns ${b.unit.name} for ${b.amount}.`);
+    if (b.unit.hp <= 0) await killUnit(b.unit, null);
+  }
+}
+
 // ---------- phases ----------
 async function endPlayerPhase() {
   if (state.phase !== "player" || state.busy) return;
@@ -314,6 +385,8 @@ async function endPlayerPhase() {
   showBanner("Enemy Phase", "", "#e88a7a", 1000); sfx.turn();
   await sleep(1050);
   startPhase(state.units, "enemy");
+  await applyVents("enemy");
+  if (maybeEnd()) { state.busy = false; return; }
   for (const h of fortHealing(state.map, state.units, "enemy")) {
     const c = tileCenter(h.unit.x, h.unit.y);
     fx.text(c.x, c.y - 46, `Fort +${h.amount}`, "#9fe8a8");
@@ -326,6 +399,8 @@ async function endPlayerPhase() {
       const range = moveRange(state.map, state.units, unit);
       await animateMove(unit, pathTo(range, plan.moveTo.x, plan.moveTo.y));
       await sleep(160);
+      await overwatchShots(unit);
+      if (state.mode === "overlay" || unit.dead) { unit.acted = true; continue; }
     }
     if (plan.heal && !plan.heal.dead) {
       state.selected = unit;
@@ -348,6 +423,24 @@ async function endPlayerPhase() {
   state.turn++; state.stats.turns = state.turn;
   state.phase = "player";
   startPhase(state.units, "player");
+  for (const u of state.units) u.overwatch = false;
+  await applyVents("player");
+  if (maybeEnd()) return;
+  const rein = state.map.reinforcements;
+  if (rein && state.turn === rein.turn && !state._reinforced) {
+    state._reinforced = true;
+    for (const [cls, name, x, y] of rein.units)
+      if (!unitAt(state.units, x, y)) {
+        const u = makeUnit(cls, "enemy", name, x, y);
+        state.units.push(u);
+        const c = tileCenter(x, y);
+        fx.burst(c.x, c.y, "#e88a7a", 22);
+        fx.text(c.x, c.y - 54, `${name} arrives!`, "#e88a7a", true);
+      }
+    showBanner("Reinforcements!", "Vess's riders have arrived — turn 3", "#e88a7a", 1600);
+    logLine("Enemy reinforcements arrive at the gate!");
+    await sleep(900);
+  }
   for (const h of fortHealing(state.map, state.units, "player")) {
     const c = tileCenter(h.unit.x, h.unit.y);
     fx.text(c.x, c.y - 46, `Fort +${h.amount}`, "#9fe8a8");
@@ -423,7 +516,12 @@ function onClick(pos) {
     for (const b of menuButtons(state)) {
       if (inRect(pos, b)) {
         if (b.label.includes("Attack")) beginTargeting("attack");
-        else if (b.label.includes("Wait")) {
+        else if (b.label.includes("Overwatch")) {
+          state.selected.overwatch = true;
+          state.selected.acted = true;
+          logLine(`${state.selected.name} sets overwatch ◎ — first enemy to move into range gets shot.`);
+          afterPlayerAction();
+        } else if (b.label.includes("Wait")) {
           state.selected.acted = true;
           logLine(`${state.selected.name} waits.`);
           afterPlayerAction();
@@ -615,7 +713,7 @@ function draw(now) {
   // bottom hint
   ctx.font = "15px Georgia, serif"; ctx.fillStyle = "#a8977a"; ctx.textAlign = "left";
   ctx.fillText(state.phase === "player"
-    ? "Select a hero, move on blue, then Attack / Ability / Wait. Terrain is cover — use it."
+    ? "Move on blue, strike in red. Flank, shove, set overwatch ◎ — terrain is cover, use it."
     : "Enemy phase — watch their plan unfold.",
     24, 700);
   if (state.banner && now < state.banner.until)
@@ -626,7 +724,7 @@ function draw(now) {
 
 // ---------- demo states for screenshots ----------
 function setupShot(kind) {
-  loadMap(kind === "victory" ? 2 : 0);
+  loadMap(kind === "victory" ? 3 : 0);
   const P = Object.fromEntries(state.units.filter(u => u.side === "player").map(u => [u.cls, u]));
   const E = state.units.filter(u => u.side === "enemy");
   if (kind === "battle") {
@@ -635,10 +733,11 @@ function setupShot(kind) {
     Object.assign(P.mage, { x: 3, y: 5 });
     Object.assign(P.cavalry, { x: 4, y: 6 });
     Object.assign(P.cleric, { x: 3, y: 3 });
+    Object.assign(P.spearman, { x: 5, y: 4 });
     Object.assign(E[0], { x: 8, y: 3, hp: 24 });
     Object.assign(E[1], { x: 8, y: 2 });
     state.turn = 3;
-    P.archer.acted = true; P.cleric.acted = true;
+    P.archer.acted = true; P.archer.overwatch = true; P.cleric.acted = true;
     state.log = ["Bram holds the bridge.", "Wren takes the hill — +1 bow range.",
                  "Hexer is watching Odile. Guard her!"];
     selectUnit(P.knight);
@@ -665,29 +764,30 @@ function setupShot(kind) {
     state.mode = "preview";
     state.hoverTile = { x: 4, y: 2 }; state.cursor = { x: 4, y: 2 };
   } else if (kind === "ability") {
-    loadMap(1);
+    loadMap(3); // the Cinder Gate: ember vents, the fort, Warlord Vess
     const P2 = Object.fromEntries(state.units.filter(u => u.side === "player").map(u => [u.cls, u]));
     const E2 = state.units.filter(u => u.side === "enemy");
-    Object.assign(P2.mage, { x: 6, y: 4 });
-    Object.assign(P2.knight, { x: 6, y: 5, hp: 29 });
-    Object.assign(P2.archer, { x: 5, y: 3 });
-    Object.assign(P2.cleric, { x: 5, y: 5 });
-    Object.assign(P2.cavalry, { x: 4, y: 6 });
-    Object.assign(E2[0], { x: 8, y: 4, hp: 26 });
-    Object.assign(E2[3], { x: 8, y: 5 });
-    Object.assign(E2[4], { x: 9, y: 4 });
+    Object.assign(P2.mage, { x: 5, y: 3 });
+    Object.assign(P2.knight, { x: 4, y: 4, hp: 29 });
+    Object.assign(P2.archer, { x: 3, y: 2 });
+    Object.assign(P2.cleric, { x: 4, y: 5 });
+    Object.assign(P2.cavalry, { x: 3, y: 6 });
+    Object.assign(P2.spearman, { x: 6, y: 4 });
+    Object.assign(E2[0], { x: 7, y: 3, hp: 41 }); // Vess
+    Object.assign(E2[3], { x: 7, y: 4 });          // Ember Witch
+    Object.assign(E2[4], { x: 8, y: 3 });          // Acolyte
     state.turn = 5;
-    state.log = ["Odile gathers ember-light…", "Three enemies in the blast. Cast it!"];
+    state.log = ["Odile gathers ember-light…", "Vess and his guard in the blast. Cast it!"];
     state.selected = P2.mage; state.focusUnit = P2.mage;
     state.pendingAction = "ability";
     state.attackSet = new Set(attackTiles(state.map, P2.mage).map(t => key(t.x, t.y)));
     state.mode = "target";
-    state.hoverTile = { x: 8, y: 4 }; state.cursor = { x: 8, y: 4 };
-    const c = tileCenter(8, 4);
+    state.hoverTile = { x: 7, y: 3 }; state.cursor = { x: 7, y: 3 };
+    const c = tileCenter(7, 3);
     fx.burst(c.x, c.y - 20, "#f2762e", 30);
     fx.text(c.x, c.y - 62, "Fireball 3×3!", "#ffb26a", true);
   } else if (kind === "victory") {
-    state.stats = { kills: 17, lost: 1, turns: 9 };
+    state.stats = { kills: 23, lost: 1, turns: 9 };
     state.turn = 9;
     for (const e of E) e.dead = true;
     Object.assign(P.knight, { x: 7, y: 2, hp: 18 });

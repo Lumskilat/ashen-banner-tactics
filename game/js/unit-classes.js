@@ -1,4 +1,4 @@
-// The five hero classes (and their enemy mirrors): stats, abilities, silhouettes.
+// The six hero classes (and their enemy mirrors): stats, abilities, silhouettes.
 export const CLASSES = {
   knight: {
     name: "Knight", icon: "♞", hp: 34, atk: 11, def: 6, move: 4, range: [1, 1],
@@ -24,6 +24,12 @@ export const CLASSES = {
     blurb: "First to the fight, hardest when it arrives.",
     color: "#c98a4b", accent: "#7a3b2e",
   },
+  spearman: {
+    name: "Spearman", icon: "†", hp: 29, atk: 10, def: 5, move: 5, range: [1, 1],
+    ability: "Shove", abilityNote: "Strike and push the enemy 1 tile (crash +4 if blocked).",
+    blurb: "Moves the fight itself. Shoves foes off forts and bridges.",
+    color: "#b56545", accent: "#31556e",
+  },
   cleric: {
     name: "Cleric", icon: "✚", hp: 21, atk: 6, def: 3, move: 5, range: [1, 2],
     ability: "Heal", abilityNote: "Restore 12 HP to an ally in range.",
@@ -38,7 +44,7 @@ export function makeUnit(cls, side, name, x, y, scale = 1) {
     cls, side, name, x, y,
     maxHp: Math.round(c.hp * scale), hp: Math.round(c.hp * scale),
     atk: c.atk + (scale > 1 ? 1 : 0), def: c.def,
-    acted: false, movedTiles: 0, dead: false, flash: 0, bobSeed: Math.random() * 9,
+    acted: false, movedTiles: 0, dead: false, flash: 0, overwatch: false, bobSeed: Math.random() * 9,
   };
 }
 
@@ -155,6 +161,25 @@ export function drawUnit(ctx, unit, cx, cy, size, time) {
       ctx.beginPath(); ctx.arc(19 * u, -28 * u, 6.5 * u, 0, 7); ctx.fill();
       ctx.fillStyle = "#ffe3ae";
       ctx.beginPath(); ctx.arc(19 * u, -28 * u, 3 * u, 0, 7); ctx.fill();
+    } else if (unit.cls === "spearman") {
+      ctx.fillStyle = "#31556e"; // crested cap
+      ctx.beginPath(); ctx.arc(0, -19 * u, 9.5 * u, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = team;
+      ctx.fillRect(-2.5 * u, -36 * u, 5 * u, 12 * u);
+      // long spear held high, unmistakable silhouette
+      ctx.strokeStyle = "#6e4a2f"; ctx.lineWidth = 3.6 * u;
+      ctx.beginPath(); ctx.moveTo(20 * u, 26 * u); ctx.lineTo(24 * u, -38 * u); ctx.stroke();
+      ctx.fillStyle = "#e8eef4";
+      ctx.beginPath();
+      ctx.moveTo(24 * u, -50 * u); ctx.lineTo(18 * u, -36 * u); ctx.lineTo(30 * u, -36 * u);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(24,16,10,.7)"; ctx.lineWidth = 1.6 * u; ctx.stroke();
+      // round shield
+      ctx.fillStyle = c.accent;
+      ctx.beginPath(); ctx.arc(-14 * u, 4 * u, 13 * u, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#e8dcc4"; ctx.lineWidth = 2.6 * u; ctx.stroke();
+      ctx.fillStyle = "#e8dcc4";
+      ctx.beginPath(); ctx.arc(-14 * u, 4 * u, 4 * u, 0, 7); ctx.fill();
     } else if (unit.cls === "cleric") {
       ctx.fillStyle = "#ffffff"; // veil
       ctx.beginPath();
@@ -204,5 +229,13 @@ export function drawUnit(ctx, unit, cx, cy, size, time) {
     ctx.font = `bold ${size * 0.2}px Georgia, serif`;
     ctx.fillStyle = unit.acted ? "rgba(200,190,170,.75)" : "#ffd76a";
     ctx.fillText(unit.acted ? "✓" : "●", cx + size * 0.42, cy - size * 0.42);
+  }
+  if (unit.overwatch && !unit.dead) {
+    ctx.fillStyle = "#f0c75e";
+    ctx.beginPath(); ctx.arc(cx - size * 0.42, cy - size * 0.42, size * 0.15, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#3a2c1c"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.font = `bold ${size * 0.19}px Georgia, serif`;
+    ctx.fillStyle = "#3a2c1c"; ctx.textAlign = "center";
+    ctx.fillText("◎", cx - size * 0.42, cy - size * 0.42 + size * 0.07);
   }
 }

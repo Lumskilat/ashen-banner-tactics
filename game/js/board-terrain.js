@@ -14,6 +14,8 @@ export const TERRAIN = {
          note: "+2 defense, -15% to be hit, heals 6 HP each turn." },
   "M": { name: "Crags", moveCost: 99, defense: 0, avoid: 0, passable: false,
          note: "Broken rock. Impassable." },
+  "E": { name: "Ember Vent", moveCost: 1, defense: 0, avoid: 0, passable: true,
+         note: "Burns for 4 HP at phase start. Shove enemies onto it!" },
   "R": { name: "Road", moveCost: 1, defense: 0, avoid: 0, passable: true,
          note: "Fast, open, exposed." },
 };
@@ -27,7 +29,7 @@ const TILE_COLORS = {
   ".": ["#8fb45e", "#82a854"], "F": ["#527a3c", "#486e34"],
   "H": ["#b59a63", "#a98e59"], "~": ["#2f7fa8", "#2a7399"],
   "=": ["#9c7648", "#8d6a3e"], "#": ["#9a9284", "#8b8375"],
-  "M": ["#7d6f61", "#706355"], "R": ["#c2ab77", "#b59f6c"],
+  "M": ["#7d6f61", "#706355"], "E": ["#6e4a3a", "#5f3f31"], "R": ["#c2ab77", "#b59f6c"],
 };
 
 export function drawTile(ctx, ch, px, py, size, x, y, time) {
@@ -115,6 +117,21 @@ export function drawTile(ctx, ch, px, py, size, x, y, time) {
     ctx.beginPath();
     ctx.moveTo(18 * u, 26 * u); ctx.lineTo(24 * u, 14 * u); ctx.lineTo(30 * u, 26 * u);
     ctx.closePath(); ctx.fill();
+  } else if (ch === "E") { // cracked earth, glowing ember seams
+    ctx.fillStyle = "rgba(0,0,0,.30)";
+    ctx.beginPath(); ctx.ellipse(36 * u, 40 * u, 26 * u, 17 * u, 0, 0, 7); ctx.fill();
+    const pulse = 0.65 + 0.35 * Math.sin(time / 380 + x * 2 + y);
+    ctx.strokeStyle = `rgba(255,${Math.round(120 + 60 * pulse)},40,${0.75 * pulse + 0.25})`;
+    ctx.lineWidth = 3.4 * u; ctx.lineCap = "round";
+    for (const pts of [[[12,52],[28,42],[36,48],[54,36]],[[20,24],[34,34],[48,28],[60,40]],[[36,48],[40,60]]]) {
+      ctx.beginPath();
+      pts.forEach(([cx,cy],i)=> i?ctx.lineTo(cx*u,cy*u):ctx.moveTo(cx*u,cy*u));
+      ctx.stroke();
+    }
+    ctx.fillStyle = `rgba(255,190,80,${pulse})`;
+    for (const [cx,cy] of [[28,42],[48,28],[36,48]]) {
+      ctx.beginPath(); ctx.arc(cx*u, cy*u, 3.4*u, 0, 7); ctx.fill();
+    }
   } else if (ch === "R") {
     ctx.fillStyle = "rgba(90,74,48,.5)";
     for (const [rx, ry] of [[14, 18], [44, 30], [24, 52], [56, 58]])
@@ -131,4 +148,9 @@ export function drawTile(ctx, ch, px, py, size, x, y, time) {
   ctx.restore();
   ctx.strokeStyle = "rgba(30,24,16,.35)"; ctx.lineWidth = 1;
   ctx.strokeRect(px + .5, py + .5, size - 1, size - 1);
+  // bevel: lit top edge, shaded bottom — the board gains depth
+  ctx.fillStyle = "rgba(255,248,220,.16)"; ctx.fillRect(px, py, size, 3);
+  ctx.fillStyle = "rgba(255,248,220,.07)"; ctx.fillRect(px, py, 3, size);
+  ctx.fillStyle = "rgba(20,12,6,.20)"; ctx.fillRect(px, py + size - 3, size, 3);
+  ctx.fillStyle = "rgba(20,12,6,.10)"; ctx.fillRect(px + size - 3, py, 3, size);
 }
