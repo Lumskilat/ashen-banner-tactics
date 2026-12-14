@@ -128,12 +128,12 @@ export function drawSidePanel(ctx, state) {
       ? `Counter: ${p.counter.hit}% for ${p.counter.dmg} if it survives`
       : "Counter: none — out of range, or it dies",
       px + 36, 526, 17, "#cbbc9c");
-    let yy = 552;
-    for (const r of p.reasons.slice(0, 2)) {
-      text(ctx, "• " + r, px + 36, yy, 15, "#a8c69a"); yy += 20;
+    let yy = 548;
+    for (const r of p.reasons.slice(0, 3)) {
+      text(ctx, "• " + r, px + 36, yy, 15, "#a8c69a"); yy += 19;
     }
     text(ctx, "Click target again / Enter to strike · Esc back",
-      px + 36, 596, 14, "#a8977a");
+      px + 36, 604, 14, "#a8977a");
   } else if (state.mode === "menu") {
     text(ctx, `${state.selected.name} — choose an action`, px + 22, 356, 18, "#f0c75e", "left", true);
     for (const b of menuButtons(state)) {
@@ -167,7 +167,7 @@ export function drawSidePanel(ctx, state) {
     const more = state.units.filter(u => u.side === "enemy" && !u.dead).length - 3;
     if (more > 0) text(ctx, `…and ${more} more enemies waiting`, px + 28, ty + 15, 13.5, "#a8977a");
     // terrain legend at the foot of the panel
-    text(ctx, "🌲 Forest −20% hit · ⛰ Hill +aim/range · 🏰 Fort heals",
+    text(ctx, "🌲 Forest −20% · ⛰ Hill +aim · 🏰 Fort heals · ⚔ Flank +10%/+2",
       px + 22, py + ph - 42, 14.5, "#a8c69a");
   }
   text(ctx, "Blue move · red attack · Tab next · E end · D danger · M mute",

@@ -32,8 +32,20 @@ const TILE_COLORS = {
 
 export function drawTile(ctx, ch, px, py, size, x, y, time) {
   const [a, b] = TILE_COLORS[ch];
-  ctx.fillStyle = (x + y) % 2 ? a : b;
+  const grad = ctx.createLinearGradient(px, py, px, py + size);
+  grad.addColorStop(0, (x + y) % 2 ? a : b);
+  grad.addColorStop(1, (x + y) % 2 ? b : a);
+  ctx.fillStyle = grad;
   ctx.fillRect(px, py, size, size);
+  // deterministic speckle so no two tiles look stamped out
+  let seed = (x * 37 + y * 91 + ch.charCodeAt(0) * 13) % 997;
+  const rnd = () => (seed = (seed * 73 + 41) % 997) / 997;
+  ctx.fillStyle = "rgba(255,250,230,.10)";
+  for (let i = 0; i < 7; i++)
+    ctx.fillRect(px + rnd() * (size - 5), py + rnd() * (size - 4), 4, 2.4);
+  ctx.fillStyle = "rgba(20,14,8,.12)";
+  for (let i = 0; i < 6; i++)
+    ctx.fillRect(px + rnd() * (size - 5), py + rnd() * (size - 4), 4, 2.4);
   ctx.save();
   ctx.beginPath(); ctx.rect(px, py, size, size); ctx.clip(); // art never spills off its tile
   ctx.translate(px, py);

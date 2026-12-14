@@ -511,31 +511,52 @@ function draw(now) {
       ctx.fillRect(bx + x * tile + 2, by + y * tile + 2, tile - 4, tile - 4);
     }
   }
-  // range overlays: translucent, board stays readable
+  // Range overlays: saturated blue = can move there, red = can strike
+  // there. Bright rims and centre marks keep them unmistakable over any
+  // terrain colour while the board underneath stays readable.
+  const rangeTile = (x, y, fill, rim, mark) => {
+    const px = bx + x * tile, py = by + y * tile;
+    ctx.fillStyle = fill;
+    ctx.fillRect(px + 2, py + 2, tile - 4, tile - 4);
+    ctx.strokeStyle = rim; ctx.lineWidth = 2.4;
+    ctx.strokeRect(px + 3, py + 3, tile - 6, tile - 6);
+    ctx.fillStyle = rim;
+    if (mark === "dot") {
+      ctx.beginPath(); ctx.arc(px + tile / 2, py + tile / 2, 5, 0, 7); ctx.fill();
+    } else {
+      ctx.font = "bold 20px Georgia, serif"; ctx.textAlign = "center";
+      ctx.fillText("✕", px + tile / 2, py + tile / 2 + 7);
+    }
+  };
   if (state.mode === "move" && state.range) {
-    ctx.fillStyle = "rgba(64,138,235,.42)";
-    for (const t of state.range.values())
-      ctx.fillRect(bx + t.x * tile + 2, by + t.y * tile + 2, tile - 4, tile - 4);
-    ctx.fillStyle = "rgba(220,70,50,.40)";
     for (const k of state.attackSet) {
       const [x, y] = k.split(",").map(Number);
-      if (!state.range.has(k)) ctx.fillRect(bx + x * tile + 2, by + y * tile + 2, tile - 4, tile - 4);
+      if (!state.range.has(k))
+        rangeTile(x, y, "rgba(225,45,35,.52)", "rgba(255,120,100,.95)", "x");
     }
-    // path preview to hovered tile
+    for (const t of state.range.values())
+      rangeTile(t.x, t.y, "rgba(35,105,235,.55)", "rgba(150,205,255,.95)", "dot");
+    // path preview: a chevron trail to the hovered tile
     const h = state.hoverTile;
     if (h && state.range.has(key(h.x, h.y))) {
-      ctx.fillStyle = "rgba(255,240,190,.9)";
-      for (const p of pathTo(state.range, h.x, h.y)) {
+      const path = pathTo(state.range, h.x, h.y);
+      ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath();
+      path.forEach((p, i) => {
         const c = tileCenter(p.x, p.y);
-        ctx.beginPath(); ctx.arc(c.x, c.y, 6, 0, 7); ctx.fill();
-      }
+        if (i === 0) ctx.moveTo(c.x, c.y); else ctx.lineTo(c.x, c.y);
+      });
+      ctx.stroke();
+      const end = tileCenter(h.x, h.y);
+      ctx.fillStyle = "#ffe9a8";
+      ctx.beginPath(); ctx.arc(end.x, end.y, 10, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#7a4a21"; ctx.lineWidth = 2.4; ctx.stroke();
     }
   }
   if ((state.mode === "target" || state.mode === "preview") && state.selected) {
-    ctx.fillStyle = "rgba(220,70,50,.42)";
     for (const k of state.attackSet) {
       const [x, y] = k.split(",").map(Number);
-      ctx.fillRect(bx + x * tile + 2, by + y * tile + 2, tile - 4, tile - 4);
+      rangeTile(x, y, "rgba(225,45,35,.52)", "rgba(255,120,100,.95)", "x");
     }
     // AoE footprint for fireball / volley hover
     const unit = state.selected, h = state.hoverTile;

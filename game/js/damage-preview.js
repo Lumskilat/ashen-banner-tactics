@@ -15,7 +15,12 @@ export function forecast(map, units, attacker, defender, opts = {}) {
   const dTile = map.rows[defender.y][defender.x];
   const dTerr = terrainAt(map, defender.x, defender.y);
   const reasons = [];
+  // Flanking: an ally of the attacker already beside the defender pins it,
+  // so positioning a second unit next to a target is worth real numbers.
+  const flanked = units.some(u => !u.dead && u !== attacker &&
+    u.side === attacker.side && dist(u, defender) === 1);
   let hit = 88;
+  if (flanked) { hit += 10; reasons.push("flanked by your ally +10% hit, +2 dmg"); }
   if (aTile === "H") { hit += 10; reasons.push("hilltop aim +10%"); }
   if (dTerr.avoid) {
     hit -= dTerr.avoid;
@@ -23,7 +28,7 @@ export function forecast(map, units, attacker, defender, opts = {}) {
   }
   hit = Math.max(35, Math.min(98, hit));
 
-  let dmg = attacker.atk - defender.def - dTerr.defense;
+  let dmg = attacker.atk - defender.def - dTerr.defense + (flanked ? 2 : 0);
   if (dTerr.defense) reasons.push(`${dTerr.name.toLowerCase()} +${dTerr.defense} def`);
   const guard = guardBonus(units, defender);
   if (guard) { dmg -= guard; reasons.push("knight's guard -3"); }

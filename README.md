@@ -27,7 +27,9 @@ Chrome. No network requests: every asset is drawn or synthesized in code.
   enemy can strike next phase, in purple) · **Esc** back · **M** mute ·
   arrow keys + Enter play by keyboard
 
-Terrain decides battles: forest cover (-20% to be hit), hilltops
+Positioning decides battles: an ally standing beside your target
+**flanks** it (+10% hit, +2 damage, named in the preview). Terrain
+decides the rest: forest cover (-20% to be hit), hilltops
 (+10% aim, +1 bow range), forts (+2 defense, heal each turn), rivers
 that funnel armies onto one bridge. Classes combine: the Knight guards
 adjacent allies, the Archer volleys clusters, the Mage's fireball

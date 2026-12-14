@@ -50,6 +50,7 @@ export function drawUnit(ctx, unit, cx, cy, size, time) {
   const bob = Math.sin(time / 480 + unit.bobSeed) * 1.6 * u;
   ctx.save();
   ctx.translate(cx, cy + bob);
+  ctx.translate(0, 26 * u); ctx.scale(1.16, 1.16); ctx.translate(0, -26 * u);
   if (unit.acted && unit.side === "player") ctx.globalAlpha = 0.55;
   // shadow + filled team base: blue heroes, red enemies, readable at a glance
   ctx.fillStyle = "rgba(0,0,0,.35)";
@@ -61,6 +62,14 @@ export function drawUnit(ctx, unit, cx, cy, size, time) {
   ctx.fillStyle = "rgba(255,255,255,.28)";
   ctx.beginPath(); ctx.ellipse(0, 23 * u, 17 * u, 4.5 * u, 0, 0, 7); ctx.fill();
 
+  // team pennant on a pole behind the shoulder
+  ctx.strokeStyle = "#3a2c1c"; ctx.lineWidth = 2.6 * u;
+  ctx.beginPath(); ctx.moveTo(-17 * u, 22 * u); ctx.lineTo(-17 * u, -30 * u); ctx.stroke();
+  ctx.fillStyle = team;
+  ctx.beginPath();
+  ctx.moveTo(-17 * u, -30 * u); ctx.lineTo(-2 * u, -25.5 * u); ctx.lineTo(-17 * u, -21 * u);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(255,248,230,.75)"; ctx.lineWidth = 1.3 * u; ctx.stroke();
   const skin = "#e8b98a";
   if (unit.cls === "cavalry") {
     // horse body, neck, head, legs, tail
@@ -94,6 +103,7 @@ export function drawUnit(ctx, unit, cx, cy, size, time) {
     ctx.moveTo(-13 * u, 26 * u); ctx.lineTo(-9 * u, -8 * u);
     ctx.lineTo(9 * u, -8 * u); ctx.lineTo(13 * u, 26 * u);
     ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(24,16,10,.85)"; ctx.lineWidth = 2.6 * u; ctx.stroke();
     ctx.fillStyle = team; // sash
     ctx.fillRect(-10 * u, 8 * u, 20 * u, 6 * u);
     ctx.fillStyle = skin;
