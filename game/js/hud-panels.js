@@ -68,7 +68,14 @@ export function drawSidePanel(ctx, state) {
   let y = wrap(ctx, state.map.objective, px + 22, py + 60, pw - 44, 19, "#f0e2c4", 24);
   const enemies = state.units.filter(u => !u.dead && u.side === "enemy").length;
   const heroes = state.units.filter(u => !u.dead && u.side === "player").length;
-  text(ctx, `Heroes ${heroes}  ·  Enemies ${enemies}`, px + 22, y + 8, 17, "#cbbc9c");
+  const ready = state.units.filter(u => !u.dead && u.side === "player" && !u.acted).length;
+  text(ctx, `Heroes ${heroes} (${ready} ready)  ·  Enemies ${enemies}  ·  Map ${state.mapIndex + 1}/3`,
+    px + 22, y + 8, 17, "#cbbc9c");
+  // campaign progress dots
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = i < state.mapIndex ? "#69b455" : i === state.mapIndex ? "#f0c75e" : "#4a3826";
+    ctx.beginPath(); ctx.arc(px + pw - 66 + i * 22, y + 2, 7, 0, 7); ctx.fill();
+  }
   y += 30;
   ctx.strokeStyle = "#4a3826"; ctx.beginPath();
   ctx.moveTo(px + 18, y); ctx.lineTo(px + pw - 18, y); ctx.stroke();
@@ -96,22 +103,39 @@ export function drawSidePanel(ctx, state) {
 
   if (state.mode === "preview" && state.preview) {
     const p = state.preview;
-    panel(ctx, px + 16, 352, pw - 32, 196, "rgba(46,32,20,.97)");
-    text(ctx, "Damage Preview", px + 36, 386, 21, "#f0c75e", "left", true);
-    text(ctx, `${p.attackerName} → ${p.defenderName}`, px + 36, 416, 19, "#f0e2c4");
-    text(ctx, `Hit ${p.hit}%    Damage ${p.dmg}${p.lethal ? "  — LETHAL!" : ""}`,
-      px + 36, 448, 22, p.lethal ? "#ff9a7a" : "#ffffff", "left", true);
+    panel(ctx, px + 16, 350, pw - 32, 262, "rgba(46,32,20,.97)");
+    text(ctx, "⚔ Damage Preview", px + 36, 374, 22, "#f0c75e", "left", true);
+    text(ctx, `${p.attackerName} (${p.attackerCls}) → ${p.defenderName} (${p.defenderCls})`,
+      px + 36, 404, 18, "#f0e2c4");
+    text(ctx, `Hit ${p.hit}%    Damage ${p.dmg}${p.lethal ? "  — LETHAL ☠" : ""}`,
+      px + 36, 438, 23, p.lethal ? "#ff9a7a" : "#ffffff", "left", true);
+    // HP before -> after bars, damage shown as the red bite
+    const hpBar = (label, hp, after, max, yy, color) => {
+      text(ctx, label, px + 36, yy, 15, "#cbbc9c");
+      const bx = px + 150, bw = pw - 230;
+      ctx.fillStyle = "#241c14"; ctx.fillRect(bx, yy - 13, bw, 15);
+      ctx.fillStyle = color; ctx.fillRect(bx, yy - 13, bw * Math.max(0, after / max), 15);
+      ctx.fillStyle = "#d64533";
+      ctx.fillRect(bx + bw * Math.max(0, after / max), yy - 13,
+        bw * Math.max(0, (hp - after) / max), 15);
+      text(ctx, `${hp}→${after}`, bx + bw + 8, yy, 15, "#ffffff", "left", true);
+    };
+    hpBar(p.defenderName.split(" ").pop(), p.defenderHp, p.defenderHpAfter,
+      p.defenderMaxHp, 468, "#e88a7a");
+    hpBar(p.attackerName.split(" ").pop(), p.attackerHp, p.attackerHpAfter,
+      p.attackerMaxHp, 494, "#7db3e8");
     text(ctx, p.counter
-      ? `Counter: ${p.counter.hit}% for ${p.counter.dmg}`
-      : "Counter: none (out of range or lethal)",
-      px + 36, 478, 18, "#cbbc9c");
-    let yy = 504;
+      ? `Counter: ${p.counter.hit}% for ${p.counter.dmg} if it survives`
+      : "Counter: none — out of range, or it dies",
+      px + 36, 526, 17, "#cbbc9c");
+    let yy = 552;
     for (const r of p.reasons.slice(0, 2)) {
       text(ctx, "• " + r, px + 36, yy, 15, "#a8c69a"); yy += 20;
     }
     text(ctx, "Click target again / Enter to strike · Esc back",
-      px + 36, 540, 14, "#a8977a");
+      px + 36, 596, 14, "#a8977a");
   } else if (state.mode === "menu") {
+    text(ctx, `${state.selected.name} — choose an action`, px + 22, 356, 18, "#f0c75e", "left", true);
     for (const b of menuButtons(state)) {
       const hover = state.hoverButton === b.label;
       ctx.fillStyle = hover ? "#7a4a21" : "#3d2f20";
@@ -120,16 +144,34 @@ export function drawSidePanel(ctx, state) {
       text(ctx, b.label, b.x + 22, b.y + 30, 20, "#ffe9b0", "left", true);
     }
   } else {
-    // battle log
-    text(ctx, "Battle Log", px + 22, 384, 17, "#a8977a", "left", true);
-    let ly = 410;
-    for (const line of state.log.slice(-6)) {
-      ly = wrap(ctx, line, px + 22, ly, pw - 44, 15.5, "#d8cbb0", 20) + 2;
-      if (ly > 560) break;
-    }
+    // Turn order: who acts, who is done, who is coming for you
+    text(ctx, state.phase === "player" ? "Turn Order — your heroes, then the enemy" : "Turn Order — enemy moving…",
+      px + 22, 363, 16, "#a8977a", "left", true);
+    let ty = 373;
+    const row = (u) => {
+      const c = CLASSES[u.cls];
+      const done = u.side === "player" && u.acted;
+      ctx.fillStyle = u === state.selected ? "rgba(240,199,94,.22)"
+        : u.side === "player" ? "rgba(47,111,178,.20)" : "rgba(178,58,47,.20)";
+      ctx.beginPath(); ctx.roundRect(px + 18, ty, pw - 36, 22, 6); ctx.fill();
+      text(ctx, `${c.icon} ${u.name}`, px + 28, ty + 16, 15,
+        done ? "#8a7c64" : u.side === "player" ? "#bcd6f2" : "#f2c4bc", "left", true);
+      text(ctx, u.dead ? "fallen ☠" : done ? "done ✓" : u.side === "player" ? "ready ●" : "waiting",
+        px + pw - 120, ty + 16, 13.5, done ? "#8a7c64" : "#f0c75e");
+      text(ctx, `HP ${Math.max(0, u.hp)}`, px + pw - 28, ty + 16, 13.5, "#e8dcc4", "right", true);
+      ty += 25;
+    };
+    for (const u of state.units.filter(u => u.side === "player")) row(u);
+    ty += 2;
+    for (const u of state.units.filter(u => u.side === "enemy" && !u.dead).slice(0, 3)) row(u);
+    const more = state.units.filter(u => u.side === "enemy" && !u.dead).length - 3;
+    if (more > 0) text(ctx, `…and ${more} more enemies waiting`, px + 28, ty + 15, 13.5, "#a8977a");
+    // terrain legend at the foot of the panel
+    text(ctx, "🌲 Forest −20% hit · ⛰ Hill +aim/range · 🏰 Fort heals",
+      px + 22, py + ph - 42, 14.5, "#a8c69a");
   }
-  text(ctx, "Click unit → blue move, red attack · Tab next · E end turn · M mute",
-    px + 22, py + ph - 18, 13.5, "#8a7c64");
+  text(ctx, "Blue move · red attack · Tab next · E end · D danger · M mute",
+    px + 22, py + ph - 16, 13.5, "#8a7c64");
 }
 
 export function drawBanner(ctx, str, sub, color = "#f0c75e") {
@@ -142,7 +184,7 @@ export function drawBanner(ctx, str, sub, color = "#f0c75e") {
 export function drawOverlay(ctx, state) {
   if (!state.overlay) return;
   const o = state.overlay;
-  ctx.fillStyle = "rgba(10,8,5,.78)";
+  ctx.fillStyle = "rgba(10,8,5,.58)";
   ctx.fillRect(0, 0, LAYOUT.W, LAYOUT.H);
   panel(ctx, 290, 130, 700, 460, "rgba(30,23,16,.98)");
   text(ctx, o.title, LAYOUT.W / 2, 225, 48, o.color || "#f0c75e", "center", true);

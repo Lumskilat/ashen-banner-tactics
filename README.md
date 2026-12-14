@@ -18,10 +18,14 @@ Chrome. No network requests: every asset is drawn or synthesized in code.
 - **Click a hero** — blue tiles are movement, red tiles are attack reach
 - **Click a blue tile** to move (path preview follows your mouse), then
   **Attack**, **Ability**, or **Wait**
-- Every strike shows a **damage preview**: hit %, damage, counter, and
-  exactly why terrain changes the numbers
-- **Tab** next hero · **E** end turn · **Esc** back · **M** mute ·
-  arrows/WASD + Enter play by keyboard
+- Every strike shows a **damage preview**: hit %, damage, HP before →
+  after for both units, the counter, and exactly why terrain changes
+  the numbers. The side panel lists the **turn order** — ready and done
+  heroes, then the waiting enemy — and a red **!** marks enemies who can
+  reach a hero next phase
+- **Tab** next hero · **E** end turn · **D** danger zone (every tile the
+  enemy can strike next phase, in purple) · **Esc** back · **M** mute ·
+  arrow keys + Enter play by keyboard
 
 Terrain decides battles: forest cover (-20% to be hit), hilltops
 (+10% aim, +1 bow range), forts (+2 defense, heal each turn), rivers

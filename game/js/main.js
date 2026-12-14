@@ -22,7 +22,7 @@ const state = {
   mode: "overlay", selected: null, range: null, attackSet: new Set(),
   menuLabels: [], pendingAction: null, preview: null, previewTarget: null,
   cursor: { x: 2, y: 3 }, hoverTile: null, hoverButton: null, focusUnit: null,
-  log: [], busy: false, banner: null, overlay: null, anim: null,
+  log: [], busy: false, banner: null, overlay: null, anim: null, danger: false,
   stats: { kills: 0, lost: 0, turns: 0 },
 };
 let preMovePos = null;
@@ -452,10 +452,14 @@ function onKey(k) {
     return;
   }
   const c = state.cursor;
-  if (k === "ArrowLeft" || k === "a") c.x = Math.max(0, c.x - 1);
-  else if (k === "ArrowRight" || k === "d") c.x = Math.min(10, c.x + 1);
-  else if (k === "ArrowUp" || k === "w") c.y = Math.max(0, c.y - 1);
-  else if (k === "ArrowDown" || k === "s") c.y = Math.min(7, c.y + 1);
+  if (k === "ArrowLeft") c.x = Math.max(0, c.x - 1);
+  else if (k === "ArrowRight") c.x = Math.min(10, c.x + 1);
+  else if (k === "ArrowUp") c.y = Math.max(0, c.y - 1);
+  else if (k === "ArrowDown") c.y = Math.min(7, c.y + 1);
+  else if (k === "d" || k === "D") {
+    state.danger = !state.danger;
+    logLine(state.danger ? "Danger zone on: purple tiles are enemy reach." : "Danger zone off.");
+  }
   else if (k === "Enter" || k === " ") onTileClick({ ...c });
   else if (k === "Escape") {
     if (state.mode === "preview") { state.mode = "target"; state.preview = null; }
@@ -490,12 +494,29 @@ function draw(now) {
     for (let x = 0; x < 11; x++)
       drawTile(ctx, state.map.rows[y][x], bx + x * tile, by + y * tile, tile, x, y, now);
 
+  // danger zone: every tile an enemy can strike next phase (D toggles)
+  if (state.danger && state.phase === "player") {
+    const sig = state.units.map(u => `${u.x},${u.y},${u.dead ? 1 : 0}`).join(";");
+    if (state._dangerSig !== sig) {
+      state._dangerSig = sig; state._dangerSet = new Set();
+      for (const e of state.units.filter(u => !u.dead && u.side === "enemy")) {
+        for (const t of moveRange(state.map, state.units, e).values())
+          for (const a of attackTiles(state.map, e, t.x, t.y))
+            state._dangerSet.add(key(a.x, a.y));
+      }
+    }
+    ctx.fillStyle = "rgba(150,60,200,.34)";
+    for (const k of state._dangerSet) {
+      const [x, y] = k.split(",").map(Number);
+      ctx.fillRect(bx + x * tile + 2, by + y * tile + 2, tile - 4, tile - 4);
+    }
+  }
   // range overlays: translucent, board stays readable
   if (state.mode === "move" && state.range) {
     ctx.fillStyle = "rgba(64,138,235,.42)";
     for (const t of state.range.values())
       ctx.fillRect(bx + t.x * tile + 2, by + t.y * tile + 2, tile - 4, tile - 4);
-    ctx.fillStyle = "rgba(220,70,50,.26)";
+    ctx.fillStyle = "rgba(220,70,50,.40)";
     for (const k of state.attackSet) {
       const [x, y] = k.split(",").map(Number);
       if (!state.range.has(k)) ctx.fillRect(bx + x * tile + 2, by + y * tile + 2, tile - 4, tile - 4);
@@ -511,7 +532,7 @@ function draw(now) {
     }
   }
   if ((state.mode === "target" || state.mode === "preview") && state.selected) {
-    ctx.fillStyle = "rgba(220,70,50,.30)";
+    ctx.fillStyle = "rgba(220,70,50,.42)";
     for (const k of state.attackSet) {
       const [x, y] = k.split(",").map(Number);
       ctx.fillRect(bx + x * tile + 2, by + y * tile + 2, tile - 4, tile - 4);
@@ -519,7 +540,7 @@ function draw(now) {
     // AoE footprint for fireball / volley hover
     const unit = state.selected, h = state.hoverTile;
     if (h && state.pendingAction === "ability" && (unit.cls === "mage" || unit.cls === "archer")) {
-      ctx.fillStyle = "rgba(242,140,50,.42)";
+      ctx.fillStyle = "rgba(242,120,40,.55)";
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (unit.cls === "archer" && Math.abs(dx) + Math.abs(dy) > 1) continue;
         const x = h.x + dx, y = h.y + dy;
@@ -552,6 +573,18 @@ function draw(now) {
       ? { x: state.anim.x, y: state.anim.y } : tileCenter(u.x, u.y);
     drawUnit(ctx, u, c.x, c.y, tile, now);
   }
+  // enemy intent: a red ! means it can reach a hero next phase
+  for (const e of state.units.filter(u => !u.dead && u.side === "enemy")) {
+    const reach = CLASSES[e.cls].move + CLASSES[e.cls].range[1];
+    const threatens = state.units.some(u => !u.dead && u.side === "player" && dist(e, u) <= reach);
+    if (!threatens) continue;
+    const c = tileCenter(e.x, e.y);
+    ctx.fillStyle = "#d64533";
+    ctx.beginPath(); ctx.arc(c.x + tile * 0.40, c.y - tile * 0.40, 11, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#fff8e6"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = "bold 16px Georgia, serif"; ctx.fillStyle = "#fff";
+    ctx.textAlign = "center"; ctx.fillText("!", c.x + tile * 0.40, c.y - tile * 0.40 + 6);
+  }
   fx.update(now);
   fx.draw(ctx, now);
   ctx.restore();
@@ -576,19 +609,23 @@ function setupShot(kind) {
   const P = Object.fromEntries(state.units.filter(u => u.side === "player").map(u => [u.cls, u]));
   const E = state.units.filter(u => u.side === "enemy");
   if (kind === "battle") {
-    Object.assign(P.knight, { x: 5, y: 3, hp: 27 });
+    Object.assign(P.knight, { x: 6, y: 3, hp: 27 });
     Object.assign(P.archer, { x: 4, y: 2, hp: 22 });
     Object.assign(P.mage, { x: 3, y: 5 });
     Object.assign(P.cavalry, { x: 4, y: 6 });
     Object.assign(P.cleric, { x: 3, y: 3 });
-    Object.assign(E[0], { x: 7, y: 3, hp: 24 });
+    Object.assign(E[0], { x: 8, y: 3, hp: 24 });
     Object.assign(E[1], { x: 8, y: 2 });
     state.turn = 3;
+    P.archer.acted = true; P.cleric.acted = true;
     state.log = ["Bram holds the bridge.", "Wren takes the hill — +1 bow range.",
                  "Hexer is watching Odile. Guard her!"];
     selectUnit(P.knight);
-    state.hoverTile = { x: 6, y: 3 };
-    state.cursor = { x: 5, y: 3 };
+    state.hoverTile = { x: 7, y: 3 };
+    state.cursor = { x: 6, y: 3 };
+    const bc = tileCenter(8, 3);
+    fx.text(bc.x, bc.y - 52, "-7", "#ffd76a", true);
+    fx.burst(bc.x, bc.y - 10, "#ffd76a", 16);
   } else if (kind === "preview") {
     Object.assign(P.archer, { x: 3, y: 1 }); // hilltop aim
     Object.assign(P.knight, { x: 5, y: 3, hp: 27 });
@@ -626,7 +663,8 @@ function setupShot(kind) {
     state.mode = "target";
     state.hoverTile = { x: 8, y: 4 }; state.cursor = { x: 8, y: 4 };
     const c = tileCenter(8, 4);
-    fx.burst(c.x, c.y - 20, "#f2762e", 22);
+    fx.burst(c.x, c.y - 20, "#f2762e", 30);
+    fx.text(c.x, c.y - 62, "Fireball 3×3!", "#ffb26a", true);
   } else if (kind === "victory") {
     state.stats = { kills: 17, lost: 1, turns: 9 };
     state.turn = 9;

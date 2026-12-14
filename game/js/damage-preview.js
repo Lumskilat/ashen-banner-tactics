@@ -44,6 +44,10 @@ export function forecast(map, units, attacker, defender, opts = {}) {
     lethal: dmg >= defender.hp,
     attackerName: attacker.name, defenderName: defender.name,
     attackerCls: CLASSES[attacker.cls].name, defenderCls: CLASSES[defender.cls].name,
+    defenderHp: defender.hp, defenderMaxHp: defender.maxHp,
+    defenderHpAfter: Math.max(0, defender.hp - dmg),
+    attackerHp: attacker.hp, attackerMaxHp: attacker.maxHp,
+    attackerHpAfter: Math.max(0, attacker.hp - (counter ? counter.dmg : 0)),
   };
 }
 

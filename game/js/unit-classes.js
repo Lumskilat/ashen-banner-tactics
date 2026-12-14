@@ -51,11 +51,15 @@ export function drawUnit(ctx, unit, cx, cy, size, time) {
   ctx.save();
   ctx.translate(cx, cy + bob);
   if (unit.acted && unit.side === "player") ctx.globalAlpha = 0.55;
-  // shadow + team ring
-  ctx.fillStyle = "rgba(0,0,0,.3)";
-  ctx.beginPath(); ctx.ellipse(0, 26 * u, 20 * u, 6 * u, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = team; ctx.lineWidth = 3.4 * u;
-  ctx.beginPath(); ctx.ellipse(0, 25 * u, 21 * u, 7 * u, 0, 0, 7); ctx.stroke();
+  // shadow + filled team base: blue heroes, red enemies, readable at a glance
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(0, 28 * u, 24 * u, 7 * u, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = team;
+  ctx.beginPath(); ctx.ellipse(0, 25 * u, 24 * u, 8 * u, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(255,248,230,.95)"; ctx.lineWidth = 2.2 * u;
+  ctx.beginPath(); ctx.ellipse(0, 25 * u, 24 * u, 8 * u, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.28)";
+  ctx.beginPath(); ctx.ellipse(0, 23 * u, 17 * u, 4.5 * u, 0, 0, 7); ctx.fill();
 
   const skin = "#e8b98a";
   if (unit.cls === "cavalry") {
@@ -164,12 +168,31 @@ export function drawUnit(ctx, unit, cx, cy, size, time) {
     ctx.globalAlpha = 1;
   }
   ctx.restore();
-  // HP bar
-  const w = size * 0.78, h = Math.max(5, size * 0.085);
+  // Name label above the head, team-coloured pill
+  const label = unit.side === "player" ? unit.name : unit.name.split(" ").pop();
+  ctx.font = `bold ${Math.max(11, size * 0.17)}px Georgia, serif`;
+  const lw = ctx.measureText(label).width + 12;
+  const lx = cx - lw / 2, ly = cy - size * 0.62;
+  ctx.fillStyle = unit.side === "player" ? "rgba(28,66,110,.92)" : "rgba(110,32,26,.92)";
+  ctx.beginPath(); ctx.roundRect(lx, ly, lw, size * 0.24, 6); ctx.fill();
+  ctx.strokeStyle = "rgba(255,248,230,.8)"; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = "#fff8e6"; ctx.textAlign = "center";
+  ctx.fillText(label, cx, ly + size * 0.175);
+  // HP bar with the number on it
+  const w = size * 0.82, h = Math.max(9, size * 0.15);
   const bx = cx - w / 2, by = cy + size * 0.40;
-  ctx.fillStyle = "rgba(10,8,6,.72)";
-  ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
+  ctx.fillStyle = "rgba(10,8,6,.8)";
+  ctx.beginPath(); ctx.roundRect(bx - 1.5, by - 1.5, w + 3, h + 3, 4); ctx.fill();
   const frac = Math.max(0, unit.hp / unit.maxHp);
   ctx.fillStyle = frac > 0.5 ? "#69b455" : frac > 0.25 ? "#e0a83c" : "#d64533";
-  ctx.fillRect(bx, by, w * frac, h);
+  if (frac > 0) { ctx.beginPath(); ctx.roundRect(bx, by, Math.max(6, w * frac), h, 3); ctx.fill(); }
+  ctx.font = `bold ${Math.max(10, size * 0.145)}px Georgia, serif`;
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+  ctx.fillText(`${unit.hp}`, cx, by + h - 1.5);
+  // Ready / done marker for heroes
+  if (unit.side === "player") {
+    ctx.font = `bold ${size * 0.2}px Georgia, serif`;
+    ctx.fillStyle = unit.acted ? "rgba(200,190,170,.75)" : "#ffd76a";
+    ctx.fillText(unit.acted ? "✓" : "●", cx + size * 0.42, cy - size * 0.42);
+  }
 }

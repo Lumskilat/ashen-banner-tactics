@@ -24,10 +24,10 @@ export function terrainAt(map, x, y) {
 }
 
 const TILE_COLORS = {
-  ".": ["#7d9b57", "#74914f"], "F": ["#4d7038", "#456634"],
-  "H": ["#a08b5a", "#978254"], "~": ["#3d6e8f", "#386482"],
-  "=": ["#8a6a44", "#7d603c"], "#": ["#8d8578", "#7f776b"],
-  "M": ["#6e6257", "#63584e"], "R": ["#b3a06f", "#a89464"],
+  ".": ["#8fb45e", "#82a854"], "F": ["#527a3c", "#486e34"],
+  "H": ["#b59a63", "#a98e59"], "~": ["#2f7fa8", "#2a7399"],
+  "=": ["#9c7648", "#8d6a3e"], "#": ["#9a9284", "#8b8375"],
+  "M": ["#7d6f61", "#706355"], "R": ["#c2ab77", "#b59f6c"],
 };
 
 export function drawTile(ctx, ch, px, py, size, x, y, time) {
@@ -35,10 +35,11 @@ export function drawTile(ctx, ch, px, py, size, x, y, time) {
   ctx.fillStyle = (x + y) % 2 ? a : b;
   ctx.fillRect(px, py, size, size);
   ctx.save();
+  ctx.beginPath(); ctx.rect(px, py, size, size); ctx.clip(); // art never spills off its tile
   ctx.translate(px, py);
   const u = size / 72;
-  if (ch === "F") { // three pines
-    for (const [tx, ty, s] of [[18, 46, 1], [38, 34, 1.25], [54, 50, 0.9]]) {
+  if (ch === "F") { // three pines, kept inside the tile
+    for (const [tx, ty, s] of [[18, 52, 0.85], [38, 44, 1.05], [55, 56, 0.8]]) {
       ctx.fillStyle = "#5a4230";
       ctx.fillRect((tx - 2) * u, ty * u, 4 * u, 10 * u);
       ctx.fillStyle = "#2e5230";
